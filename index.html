@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PrimeTicker">
+    <title>PrimeTicker - Financial News</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Manrope', -apple-system, sans-serif;
+            background: #050505;
+            color: #E2E8F0;
+            min-height: 100vh;
+        }
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            border-bottom: 1px solid #2A303C;
+            backdrop-filter: blur(24px);
+            background: rgba(15, 18, 24, 0.8);
+        }
+        .header-content {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .title { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 700; }
+        .title-gold { color: #D4AF37; }
+        .title-white { color: #E2E8F0; }
+        .timestamp {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: #94A3B8;
+            margin-top: 0.25rem;
+        }
+        .refresh-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: #D4AF37;
+            color: #000;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Manrope', sans-serif;
+        }
+        .refresh-btn:hover { background: #C49F2F; }
+        .refresh-btn:active { transform: scale(0.95); }
+        .refresh-btn.spinning svg { animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .filters {
+            position: sticky;
+            top: 73px;
+            z-index: 40;
+            background: #050505;
+            border-bottom: 1px solid #2A303C;
+            padding: 0.75rem 1rem;
+        }
+        .filters-content {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+        }
+        .filters-content::-webkit-scrollbar { display: none; }
+        .filter-btn {
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            white-space: nowrap;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid #2A303C;
+            background: #0F1218;
+            color: #94A3B8;
+            transition: all 0.2s;
+        }
+        .filter-btn:hover { color: #fff; border-color: rgba(212, 175, 55, 0.3); }
+        .filter-btn.active { background: #D4AF37; color: #000; border-color: #D4AF37; }
+        .main {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+        .loading {
+            text-align: center;
+            padding: 4rem 1rem;
+            color: #94A3B8;
+        }
+        .news-grid { display: grid; gap: 1rem; }
+        .news-card {
+            background: #0F1218;
+            border: 1px solid #2A303C;
+            border-radius: 0.5rem;
+            padding: 1.25rem;
+            transition: all 0.3s;
+        }
+        .news-card:hover {
+            border-color: #D4AF37;
+            transform: translateY(-2px);
+        }
+        .card-content { display: flex; gap: 1rem; }
+        .source-logo {
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .card-body { flex: 1; min-width: 0; }
+        .card-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .source-badge {
+            font-size: 0.75rem;
+            font-weight: 500;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+        }
+        .card-time {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: #94A3B8;
+        }
+        .card-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #E2E8F0;
+            margin-bottom: 0.5rem;
+            line-height: 1.4;
+        }
+        .card-snippet {
+            font-size: 0.875rem;
+            color: #94A3B8;
+            margin-bottom: 0.75rem;
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .read-more {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #D4AF37;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .read-more:hover { color: #C49F2F; gap: 0.75rem; }
+        @media (max-width: 768px) {
+            .header-content { padding: 0.75rem; }
+            .title { font-size: 1.25rem; }
+            .filters { top: 65px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div>
+                <div class="title">
+                    <span class="title-gold">Prime</span><span class="title-white">Ticker</span>
+                </div>
+                <div class="timestamp" id="lastUpdated">Loading...</div>
+            </div>
+            <button class="refresh-btn" onclick="fetchNews(true)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <polyline points="1 20 1 14 7 14"></polyline>
+                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                <span>Refresh</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="filters">
+        <div class="filters-content" id="filters"></div>
+    </div>
+
+    <div class="main">
+        <div id="content" class="loading">Loading news...</div>
+    </div>
+
+    <script>
+        const SOURCES = [
+            { id: 'moneycontrol', name: 'Moneycontrol', color: '#F47920' },
+            { id: 'yahoofinance', name: 'Yahoo Finance', color: '#6001D2' },
+            { id: 'ft', name: 'Financial Times', color: '#FCD5C3', textColor: '#000' },
+            { id: 'economictimes', name: 'Economic Times', color: '#ED1B24' },
+            { id: 'livemint', name: 'Livemint', color: '#F37021' },
+            { id: 'business_standard', name: 'Business Standard', color: '#8E001A' }
+        ];
+
+        const API_URL = 'https://business-brief-2.preview.emergentagent.com/api/news/fetch';
+        let articles = [];
+        let activeFilter = 'all';
+
+        function getInitials(name) {
+            const words = name.split(' ');
+            if (words.length === 1) return name.substring(0, 2).toUpperCase();
+            return words.map(w => w[0]).join('').substring(0, 2).toUpperCase();
+        }
+
+        function timeAgo(dateString) {
+            const date = new Date(dateString);
+            const seconds = Math.floor((new Date() - date) / 1000);
+            if (seconds < 60) return 'less than a minute ago';
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return \`\${minutes} minute\${minutes > 1 ? 's' : ''} ago\`;
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return \`about \${hours} hour\${hours > 1 ? 's' : ''} ago\`;
+            const days = Math.floor(hours / 24);
+            return \`\${days} day\${days > 1 ? 's' : ''} ago\`;
+        }
+
+        function stripHtml(html) {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html;
+            return tmp.textContent || tmp.innerText || '';
+        }
+
+        function renderFilters() {
+            const container = document.getElementById('filters');
+            let html = '<button class="filter-btn active" onclick="setFilter('all')">All Sources</button>';
+            SOURCES.forEach(source => {
+                html += \`<button class="filter-btn" onclick="setFilter('\${source.id}')">\${source.name}</button>\`;
+            });
+            container.innerHTML = html;
+        }
+
+        function setFilter(sourceId) {
+            activeFilter = sourceId;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            renderArticles();
+        }
+
+        function renderArticles() {
+            const filtered = activeFilter === 'all' 
+                ? articles 
+                : articles.filter(a => a.source.id === activeFilter);
+
+            const container = document.getElementById('content');
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="loading">No articles found for this source.</div>';
+                return;
+            }
+
+            container.innerHTML = '<div class="news-grid">' + filtered.map(article => {
+                const snippet = stripHtml(article.description).substring(0, 150) + '...';
+                const textColor = article.source.textColor || '#FFFFFF';
+                return \`
+                    <div class="news-card">
+                        <div class="card-content">
+                            <div class="source-logo" style="background:\${article.source.color};color:\${textColor}">
+                                \${getInitials(article.source.name)}
+                            </div>
+                            <div class="card-body">
+                                <div class="card-meta">
+                                    <span class="source-badge" style="background:\${article.source.color}20;color:\${article.source.color}">
+                                        \${article.source.name}
+                                    </span>
+                                    <span class="card-time">\${timeAgo(article.pubDate)}</span>
+                                </div>
+                                <h2 class="card-title">\${article.title}</h2>
+                                <p class="card-snippet">\${snippet}</p>
+                                <a href="\${article.link}" target="_blank" rel="noopener noreferrer" class="read-more">
+                                    Read More
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                                        <polyline points="15 3 21 3 21 9"></polyline>
+                                        <line x1="10" y1="14" x2="21" y2="3"></line>
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                \`;
+            }).join('') + '</div>';
+        }
+
+        async function fetchNews(forceRefresh = false) {
+            const btn = document.querySelector('.refresh-btn');
+            btn.classList.add('spinning');
+
+            try {
+                const response = await fetch(API_URL);
+                const data = await response.json();
+                
+                if (data.success) {
+                    articles = data.articles.sort((a, b) => 
+                        new Date(b.pubDate) - new Date(a.pubDate)
+                    );
+                    renderArticles();
+                    document.getElementById('lastUpdated').textContent = 
+                        'Updated ' + timeAgo(new Date());
+                }
+            } catch (error) {
+                document.getElementById('content').innerHTML = 
+                    '<div class="loading">Failed to load news. Please check your connection.</div>';
+            } finally {
+                btn.classList.remove('spinning');
+            }
+        }
+
+        // Initialize
+        renderFilters();
+        fetchNews();
+    </script>
+</body>
+</html>
